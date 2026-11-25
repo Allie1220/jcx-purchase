@@ -129,6 +129,7 @@ tr.total td:nth-child(2) { background: var(--bg); }
 th:nth-child(2) { z-index: 3; }
 td.na { color: var(--muted); }
 td.rate { font-weight: 700; }
+td.neg, td.neg .sub { color: var(--accent); }
 td.miss { color: var(--warn); text-align: left; font-family: var(--f-body); }
 td.okc { color: var(--ok); text-align: left; font-family: var(--f-body); }
 .note { font-size: 12px; color: var(--muted); margin-top: 10px; max-width: 80ch; }
@@ -769,12 +770,18 @@ td.okc { color: var(--ok); text-align: left; font-family: var(--f-body); }
   }
 
   /* ---------- actual cost rate (whole month) ---------- */
+  var BENCH = 0.33; /* 成本率基準 33% */
+  function gapCell(used, rev, show) {
+    if (!show || !(rev > 0)) return "<td class='n na'>—</td>";
+    var g = Math.round(used - rev * BENCH), neg = g < 0;
+    return "<td class='n" + (neg ? " neg" : "") + "'>" + fmt(g) + "<span class='sub'>" + (neg ? "-" : "") + pct(Math.abs(g) / rev) + "</span></td>";
+  }
   function renderCost() {
     var ap = function (a, rev, show) {
       if (!show) return "<td class='n na'>—</td>";
       return "<td class='n'>" + fmt(a) + (rev > 0 && a !== 0 ? "<span class='sub'>" + pct(a / rev) + "</span>" : "") + "</td>";
     };
-    var h = "<thead><tr><th>項次</th><th>店別</th><th class='n'>實際業績</th><th class='n'>期初庫存<small class='thsub'>（佔業績）</small></th><th class='n'>當月進貨<small class='thsub'>（佔業績）</small></th><th class='n'>月底庫存<small class='thsub'>（佔業績）</small></th><th class='n'>實際用量</th><th class='n'>實際成本率</th><th style='text-align:left'>資料狀態</th></tr></thead><tbody>";
+    var h = "<thead><tr><th>項次</th><th>店別</th><th class='n'>實際業績</th><th class='n'>期初庫存<small class='thsub'>（佔業績）</small></th><th class='n'>當月進貨<small class='thsub'>（佔業績）</small></th><th class='n'>月底庫存<small class='thsub'>（佔業績）</small></th><th class='n'>實際用量</th><th class='n'>實際成本率</th><th class='n'>貨款落差<small class='thsub'>（占業績）</small></th><th style='text-align:left'>資料狀態</th></tr></thead><tbody>";
     var t = { rev: 0, op: 0, buy: 0, cl: 0, used: 0, n: 0 };
     STORES.forEach(function (name, i) {
       if (!selOn(i + 1)) return;
@@ -782,14 +789,15 @@ td.okc { color: var(--ok); text-align: left; font-family: var(--f-body); }
       h += "<tr" + (none ? " class='empty'" : "") + "><td>" + (i + 1) + "</td><td>" + name + "</td>";
       h += amtCell(s.rev, !none) + ap(s.opening, s.rev, s.hasInv) + ap(s.buy, s.rev, !none) + ap(s.closing, s.rev, s.hasInv) + amtCell(s.used, s.complete);
       h += "<td class='n rate" + (s.complete ? "" : " na") + "'>" + (s.complete ? pct(s.rate) : "—") + "</td>";
+      h += gapCell(s.used, s.rev, s.complete);
       h += s.complete ? "<td class='okc'>完整</td>" : "<td class='miss'>" + (none ? "未填報" : "尚缺：" + s.miss.join("、")) + "</td>";
       h += "</tr>";
       if (s.complete) { t.n++; t.rev += s.rev; t.op += s.opening; t.buy += s.buy; t.cl += s.closing; t.used += s.used; }
     });
-    h += "<tr class='total'><td></td><td>合計<br><small class='thsub'>資料完整 " + t.n + " 間</small></td><td class='n'>" + fmt(t.rev) + "</td>" + ap(t.op, t.rev, true) + ap(t.buy, t.rev, true) + ap(t.cl, t.rev, true) + "<td class='n'>" + fmt(t.used) + "</td><td class='n'>" + (t.rev > 0 ? pct(t.used / t.rev) : "—") + "</td><td></td></tr></tbody>";
+    h += "<tr class='total'><td></td><td>合計<br><small class='thsub'>資料完整 " + t.n + " 間</small></td><td class='n'>" + fmt(t.rev) + "</td>" + ap(t.op, t.rev, true) + ap(t.buy, t.rev, true) + ap(t.cl, t.rev, true) + "<td class='n'>" + fmt(t.used) + "</td><td class='n'>" + (t.rev > 0 ? pct(t.used / t.rev) : "—") + "</td>" + gapCell(t.used, t.rev, t.n > 0) + "<td></td></tr></tbody>";
     $("costTable").innerHTML = h;
     $("costTitle").textContent = monthLabel(st.month) + "　實際成本率";
-    $("costNote").textContent = "10號、20號、月底填的是當月累計金額，所以當月進貨與實際業績取「月底」那一筆，不用三期加總。實際用量 ＝ 期初庫存 ＋ 當月進貨（月底）－ 月底庫存。期初庫存、當月進貨、月底庫存右側的灰色百分比 ＝ 該金額 ÷ 實際業績；實際成本率 ＝ 實際用量 ÷ 實際業績。月底與月底庫存兩筆都填報的門市才會計算實際用量與成本率，合計也只包含這些門市。";
+    $("costNote").textContent = "10號、20號、月底填的是當月累計金額，所以當月進貨與實際業績取「月底」那一筆，不用三期加總。實際用量 ＝ 期初庫存 ＋ 當月進貨（月底）－ 月底庫存。期初庫存、當月進貨、月底庫存右側的灰色百分比 ＝ 該金額 ÷ 實際業績；實際成本率 ＝ 實際用量 ÷ 實際業績。貨款落差 ＝ 實際用量 － 實際業績 × 33%（基準成本），旁邊的百分比 ＝ 落差 ÷ 實際業績（即實際成本率減 33%）；正數代表用料超過基準，負數（紅色）代表低於基準。月底與月底庫存兩筆都填報的門市才會計算實際用量、成本率與貨款落差，合計也只包含這些門市。";
   }
 
   /* ---------- dashboard ---------- */
@@ -924,13 +932,13 @@ td.okc { color: var(--ok); text-align: left; font-family: var(--f-body); }
   });
 
   $("csvCostBtn").addEventListener("click", function () {
-    var rows = [["項次", "店別", "實際業績", "期初庫存", "期初庫存佔業績", "當月進貨", "當月進貨佔業績", "月底庫存", "月底庫存佔業績", "實際用量", "實際成本率", "資料狀態"]];
+    var rows = [["項次", "店別", "實際業績", "期初庫存", "期初庫存佔業績", "當月進貨", "當月進貨佔業績", "月底庫存", "月底庫存佔業績", "實際用量", "實際成本率", "貨款落差(以33%為基準)", "貨款落差占業績", "資料狀態"]];
     var f = function (a, rev) { return rev > 0 ? (a / rev).toFixed(4) : ""; };
     STORES.forEach(function (name, i) {
       if (!selOn(i + 1)) return;
       var s = monthStats(i + 1);
-      if (!s.any) { rows.push([i + 1, name, "", "", "", "", "", "", "", "", "", "未填報"]); return; }
-      rows.push([i + 1, name, s.rev, s.hasInv ? s.opening : "", s.hasInv ? f(s.opening, s.rev) : "", s.buy, f(s.buy, s.rev), s.hasInv ? s.closing : "", s.hasInv ? f(s.closing, s.rev) : "", s.complete ? s.used : "", s.complete ? s.rate.toFixed(4) : "", s.complete ? "完整" : "尚缺：" + s.miss.join("、")]);
+      if (!s.any) { rows.push([i + 1, name, "", "", "", "", "", "", "", "", "", "", "", "未填報"]); return; }
+      rows.push([i + 1, name, s.rev, s.hasInv ? s.opening : "", s.hasInv ? f(s.opening, s.rev) : "", s.buy, f(s.buy, s.rev), s.hasInv ? s.closing : "", s.hasInv ? f(s.closing, s.rev) : "", s.complete ? s.used : "", s.complete ? s.rate.toFixed(4) : "", s.complete ? Math.round(s.used - s.rev * BENCH) : "", s.complete && s.rev > 0 ? (s.rate - BENCH).toFixed(4) : "", s.complete ? "完整" : "尚缺：" + s.miss.join("、")]);
     });
     saveCsv("金春喜_" + st.month + "_實際成本率.csv", rows);
   });
