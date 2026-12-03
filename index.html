@@ -257,7 +257,7 @@ td.okc { color: var(--ok); text-align: left; font-family: var(--f-body); }
       <div id="buyBlock">
         <h2><span id="buyTitle">各廠商進貨金額</span> <small id="periodTag"></small></h2>
         <div class="vendors" id="vendors"></div>
-        <h2>其他廠商 <small>名稱自行填寫，最多 5 家</small></h2>
+        <h2>其他廠商 <small>名稱自行填寫，最多 3 家</small></h2>
         <div class="others" id="others"></div>
         <div class="totalbar">
           <div><div class="k" id="totLab">原料總進貨</div><div class="v" id="totalAmt">0</div></div>
@@ -352,11 +352,11 @@ td.okc { color: var(--ok); text-align: left; font-family: var(--f-body); }
 
 <script>
 (function () {
-  var VENDORS = [["yc","央廚"],["tc","統倉"],["msj","美食家"],["cs1","菜商（營業）"],["cs2","菜商（飯菜）"],["hx","海鮮"],["yr","野人"],["hj","韓濟"],["hg","韓廣"],["lx","龍行"],["cp","岑品"],["jy","季遙"]];
+  var VENDORS = [["yc","央廚"],["tc","統倉"],["msj","美食家"],["cs1","菜商（營業）"],["cs2","菜商（飯菜）"],["hx","海鮮"],["yr","野人"],["hj","韓濟"],["hg","韓廣"],["lx","滷牛腱"],["cp","岑品"],["jy","季遙"],["sy","食研"],["jsw","酒水"]];
   var STORES = ["台中遠百","大直","中和環球","板橋遠百","義享","桃園遠百","新竹關新","中和四號","高雄遠百","嘉義遠百","南京","基隆","竹北遠百","板橋誠品","長安","內湖瑞光","桃園A19","內壢","南港","水湳","松菸","台中復興","竹圍","苗栗","仁德萬","秀泰站前","新莊中正","秀泰文心","新營萬","內湖萬","中壢大","新光忠孝","屏東環球","廣三SOGO","埔里萬","新竹忠孝","嘉義秀泰"];
   var PERIODS = { d10: "10號", d20: "20號", eom: "月底", inv: "月底庫存" };
   var BUY_PERIODS = ["d10", "d20", "eom"];
-  var NOTHER = 5;
+  var NOTHER = 3;
 
   var $ = function (id) { return document.getElementById(id); };
   var pad = function (n) { return (n < 10 ? "0" : "") + n; };
