@@ -178,6 +178,26 @@ td.okc { color: var(--ok); text-align: left; font-family: var(--f-body); }
   h1 { font-size: 24px; }
 }
 @media (prefers-reduced-motion: reduce) { .bar i { transition: none; } }
+.itemtools { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; align-items: center; }
+.itemtools input[type=text] { flex: 1 1 200px; width: auto; }
+#itemList details { border: 1px solid var(--line); border-radius: 8px; margin-bottom: 8px; background: var(--surface); }
+#itemList summary { display: flex; align-items: center; gap: 10px; padding: 10px 12px; cursor: pointer; min-height: 44px; }
+.dn { font-weight: 700; } .dc { color: var(--muted); font-size: 12px; flex: 1; } .ds { font-family: var(--f-num); font-variant-numeric: tabular-nums; }
+.irow { display: grid; grid-template-columns: minmax(0, 1fr) 92px 78px; gap: 8px; align-items: center; padding: 8px 12px; border-top: 1px solid var(--line); }
+.irow .nm { font-weight: 500; } .irow .mt { font-size: 12px; color: var(--muted); }
+.irow input { text-align: right; font-family: var(--f-num); padding: 6px 8px; min-height: 38px; width: 100%; }
+.irow .am { text-align: right; font-family: var(--f-num); font-size: 13px; font-variant-numeric: tabular-nums; }
+.money input.calc { background: var(--bg); }
+.mgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
+.mbtn { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 6px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); cursor: pointer; font: inherit; }
+.mbtn span { font-size: 12px; color: var(--ok); }
+.mbtn.lock { background: var(--accent-soft); border-color: var(--accent); } .mbtn.lock span { color: var(--accent); font-weight: 700; }
+.adbox { max-height: 70vh; overflow: auto; border: 1px solid var(--line); border-radius: 8px; }
+.adrow { display: grid; grid-template-columns: 1.1fr 1fr 1fr 1.6fr 1fr .6fr .7fr 4.5em; gap: 6px; padding: 6px 8px; border-top: 1px solid var(--line); align-items: center; min-width: 880px; }
+.adrow input[type=text], .adrow input[type=number], .adrow select { padding: 5px 7px; min-height: 36px; font-size: 13px; }
+.adrow.off { opacity: .55; }
+.adhead { position: sticky; top: 0; background: var(--bg); font-size: 12px; color: var(--muted); z-index: 1; border-top: 0; }
+.offl { font-size: 12px; display: flex; gap: 4px; align-items: center; white-space: nowrap; }
 </style>
 </head>
 <body>
@@ -208,9 +228,11 @@ td.okc { color: var(--ok); text-align: left; font-family: var(--f-body); }
     <a href="#summary" id="tabSummary">進貨比例總表</a>
     <a href="#salary" id="tabSalary">薪資比例總表</a>
     <a href="#cost" id="tabCost">實際成本率</a>
+    <a href="#admin" id="tabAdmin" hidden>管理</a>
   </nav>
 
   <div class="banner" id="banner" hidden></div>
+  <div class="banner" id="lockBanner" hidden></div>
 
   <section id="viewEntry" class="entry">
     <div class="panel">
@@ -256,6 +278,15 @@ td.okc { color: var(--ok); text-align: left; font-family: var(--f-body); }
 
       <div id="buyBlock">
         <h2><span id="buyTitle">各廠商進貨金額</span> <small id="periodTag"></small></h2>
+        <div id="itemBlock" hidden>
+          <div class="itemtools">
+            <input type="text" id="itemSearch" placeholder="搜尋品名、廠商、分類" autocomplete="off">
+            <button type="button" id="xlsDownBtn">下載盤點 Excel</button>
+          </div>
+          <div class="hint" id="itemMsg">點類別展開，直接填各品項的盤點數量；金額與各類別加總會自動計算。填好後可下載 Excel（只列有數量的品項）。</div>
+          <div id="itemList"></div>
+          <h2 style="margin-top:18px">各類別加總 <small>由上方品項數量算出，沒有品項的類別可直接填金額</small></h2>
+        </div>
         <div class="vendors" id="vendors"></div>
         <h2>其他廠商 <small>名稱自行填寫，最多 3 家</small></h2>
         <div class="others" id="others"></div>
@@ -330,6 +361,27 @@ td.okc { color: var(--ok); text-align: left; font-family: var(--f-body); }
     <div class="note" id="salNote"></div>
   </section>
 
+  <section id="viewAdmin" hidden>
+    <div class="panel">
+      <h2>可修改的年月 <small>按月份切換「開放／已關閉」；關閉後門市不能再新增或修改該月資料（管理帳號不受限）</small></h2>
+      <div class="mgrid" id="adMonths"></div>
+    </div>
+    <div class="panel" style="margin-top:16px">
+      <h2>原料品項管理 <small>修改品名、規格、單價，或新增、停用品項；儲存後門市立即套用</small></h2>
+      <div class="itemtools">
+        <select id="adCat" style="width:auto;min-width:150px"></select>
+        <input type="text" id="adSearch" placeholder="搜尋品名、廠商、分類" autocomplete="off">
+        <button type="button" id="adAdd">新增品項</button>
+        <button type="button" id="adExp">匯出品項 Excel</button>
+        <button type="button" id="adImpBtn">匯入品項 Excel</button>
+        <input type="file" id="adImpFile" accept=".xlsx,.xls" hidden>
+      </div>
+      <div class="hint" id="adCount"></div>
+      <div class="adbox" id="adListBox"></div>
+    </div>
+    <div class="actions"><button type="button" class="primary" id="adSave">儲存管理設定</button><span class="state" id="adState"></span></div>
+  </section>
+
   <section id="viewCost" hidden>
     <div class="tools">
       <div class="sub" id="costTitle"></div>
@@ -344,7 +396,7 @@ td.okc { color: var(--ok); text-align: left; font-family: var(--f-body); }
 <div class="gate" id="gate" hidden>
   <form class="gatebox" id="gateForm">
     <h2>請輸入填報密碼</h2>
-    <p id="gateMsg">密碼由總部提供，每台裝置只需輸入一次。</p>
+    <p id="gateMsg">密碼由總部提供，每台裝置只需輸入一次（總部管理者請輸入管理密碼）。</p>
     <input id="pinInput" type="password" autocomplete="current-password" placeholder="填報密碼" required>
     <button type="submit" class="primary">進入</button>
   </form>
@@ -353,7 +405,7 @@ td.okc { color: var(--ok); text-align: left; font-family: var(--f-body); }
 <script>
 (function () {
   var VENDORS = [["yc","央廚"],["tc","統倉"],["msj","美食家"],["cs1","菜商（營業）"],["cs2","菜商（飯菜）"],["hx","海鮮"],["yr","野人"],["hj","韓濟"],["hg","韓廣"],["lx","滷牛腱"],["cp","岑品"],["jy","季遙"],["sy","食研"],["jsw","酒水"]];
-  var STORES = ["台中遠百","大直","中和環球","板橋遠百","義享","桃園遠百","新竹關新","中和四號","高雄遠百","嘉義遠百","南京","基隆","竹北遠百","板橋誠品","長安","內湖瑞光","桃園A19","內壢","南港","水湳","松菸","台中復興","竹圍","苗栗","仁德萬","秀泰站前","新莊中正","秀泰文心","新營萬","內湖萬","中壢大","新光忠孝","屏東環球","廣三SOGO","埔里萬","新竹忠孝","嘉義秀泰"];
+  var STORES = ["台中遠百","大直","中和環球","板橋遠百","義享","桃園遠百","新竹關新","中和四號","高雄遠百","嘉義遠百","南京","基隆","竹北遠百","板橋誠品","長安","內湖瑞光","桃園A19","內壢","南港","水湳","松菸","台中復興","竹圍","苗栗","仁德萬","秀泰站前","新莊中正","秀泰文心","新營萬","內湖萬","中壢大","新光忠孝","屏東環球","廣三SOGO","埔里萬","新竹忠孝","嘉義秀泰","彰化萬家福"];
   var PERIODS = { d10: "10號", d20: "20號", eom: "月底", inv: "月底庫存" };
   var BUY_PERIODS = ["d10", "d20", "eom"];
   var NOTHER = 3;
@@ -373,7 +425,7 @@ td.okc { color: var(--ok); text-align: left; font-family: var(--f-body); }
     month: now.getFullYear() + "-" + pad(now.getMonth() + 1),
     period: day <= 14 ? "d10" : (day <= 24 ? "d20" : "eom"),
     storeNo: 1, all: new Map(), prev: new Map(), prevE: new Map(), dirty: false, pending: null,
-    db: null, canWrite: true, unsubs: [], mode: "pct", view: "entry"
+    db: null, role: "store", canWrite: true, unsubs: [], mode: "pct", view: "entry"
   };
   var key = function (p, no) { return p + "_" + no; };
   var entryOf = function (p, no) { return st.all.get(key(p, no)); };
@@ -524,6 +576,7 @@ td.okc { color: var(--ok); text-align: left; font-family: var(--f-body); }
     $("progTitle").textContent = pl + " 填報進度";
     st.dirty = false;
     setState(e ? "已儲存於 " + new Date(e.updatedAt).toLocaleString("zh-TW", { hour12: false }) : "此期尚未填報", "");
+    itemModeUi(); itemFill(e); applyLock();
     calc();
   }
 
@@ -575,6 +628,7 @@ td.okc { color: var(--ok); text-align: left; font-family: var(--f-body); }
     if (bad) { banner("其他 " + bad + " 有填金額，請同時填寫廠商名稱。"); $("on_" + (bad - 1)).focus(); return; }
     if (isInv()) {
       data = { month: st.month, period: "inv", storeNo: st.storeNo, store: STORES[st.storeNo - 1], opening: num($("opening").value), inventory: tot, purchases: pur, others: oth, updatedAt: new Date().toISOString() };
+      if (itemMode()) data.counts = collectCounts();
     } else {
       data = { month: st.month, period: st.period, storeNo: st.storeNo, store: STORES[st.storeNo - 1], revenue: num($("revenue").value), salaryIn: num($("salIn").value), salaryOut: num($("salOut").value), purchases: pur, others: oth, updatedAt: new Date().toISOString() };
     }
@@ -586,9 +640,10 @@ td.okc { color: var(--ok); text-align: left; font-family: var(--f-body); }
       renderAll(); refresh();
     }).catch(function (e) {
       if (e && e.message === "pin") askPin("密碼錯誤，請重新輸入。");
+      else if (e && e.message === "locked") { banner("此月份已由總部關閉修改，資料未儲存。"); refresh(); }
       else banner("儲存失敗，請確認網路連線後再按一次儲存。");
       setState("儲存失敗", "dirty");
-    }).then(function () { btn.disabled = false; });
+    }).then(function () { btn.disabled = false; applyLock(); });
   });
 
   function setReadOnly() {
@@ -636,10 +691,10 @@ td.okc { color: var(--ok); text-align: left; font-family: var(--f-body); }
   var SELK = "jcx_sel";
   function allSel() { var s = new Set(); STORES.forEach(function (_, i) { s.add(i + 1); }); return s; }
   function loadSel() {
-    try { var a = JSON.parse(localStorage.getItem(SELK) || "null"); if (Array.isArray(a)) { var s = new Set(); a.forEach(function (n) { if (n >= 1 && n <= STORES.length) s.add(n); }); return s; } } catch (e) {}
+    try { var a = JSON.parse(localStorage.getItem(SELK) || "null"); if (Array.isArray(a)) { var s = new Set(); a.forEach(function (n) { if (n >= 1 && n <= STORES.length) s.add(n); }); var oldN = parseInt(localStorage.getItem("jcx_sel_n") || "37", 10); for (var q = oldN + 1; q <= STORES.length; q++) s.add(q); return s; } } catch (e) {}
     return allSel();
   }
-  function saveSel() { try { localStorage.setItem(SELK, JSON.stringify(Array.from(st.sel))); } catch (e) {} }
+  function saveSel() { try { localStorage.setItem("jcx_sel_n", String(STORES.length)); localStorage.setItem(SELK, JSON.stringify(Array.from(st.sel))); } catch (e) {} }
   st.sel = loadSel();
   var selOn = function (no) { return st.sel.has(no); };
   function selLabel() { return st.sel.size === STORES.length ? "全店合計" : "已選 " + st.sel.size + " 間合計"; }
@@ -943,6 +998,270 @@ td.okc { color: var(--ok); text-align: left; font-family: var(--f-body); }
     saveCsv("金春喜_" + st.month + "_實際成本率.csv", rows);
   });
 
+  /* ---------- config: 原料品項、月份鎖定（管理帳號可修改） ---------- */
+  var NEW_INV_FROM = "2026-12"; /* 這個月份起，月底庫存改為依品項填數量 */
+  var DEFAULT_ITEMS = (function () {
+    var raw = [["yc","澄鴻央廚","醬汁類","韓式陶鍋肉醬","1000g/包","包",110],["yc","澄鴻央廚","醬汁類","銅盤烤肉醬","1000g/包","包",120],["yc","澄鴻央廚","醬汁類","韓式魚板醬","500g/包","包",36],["yc","澄鴻央廚","醬汁類","韓式煎餅醬","1000g/包","包",50],["yc","澄鴻央廚","醬汁類","韓式洋釀醬","1000g/包","包",165],["yc","澄鴻央廚","醬汁類","韓式黑炸醬","1000g/包","包",65],["yc","澄鴻央廚","醬汁類","韓式甜味炸雞醬","1000g/包","包",180],["yc","澄鴻央廚","醬汁類","韓式麻藥醬","1000g/包","包",135],["yc","澄鴻央廚","醬汁類","韓式部隊鍋醬","600g/包","包",125],["yc","澄鴻央廚","醬汁類","韓式豆腐鍋底醬","600g/包","包",150],["yc","澄鴻央廚","主餐類","冷凍烏龍細麵","180g*30入","箱",690],["yc","澄鴻央廚","主餐類","韓式豬骨濃縮湯","2.5k","包",135],["yc","澄鴻央廚","主餐類","牛培根肉片","3kg/箱","kg",300],["yc","澄鴻央廚","主餐類","豬梅花肉卷","1kg/包","kg",260],["yc","澄鴻央廚","主餐類","白蝦仁","3k/包","包",820],["yc","澄鴻央廚","主餐類","紐西蘭淡菜","1000g/盒","盒",300],["yc","澄鴻央廚","主餐類","韓式炸雞醃肉(台灣)","1200g/包","包",300],["yc","澄鴻央廚","常溫乾料類","三合一乾炸粉","1000g/包","包",55],["yc","澄鴻央廚","常溫乾料類","1318青海苔粉","250g/包","包",350],["yc","澄鴻央廚","常溫乾料類","天日鹽","800g/盒","盒",90],["yc","澄鴻央廚","常溫乾料類","韓式辣味鍋粉","500g/包","包",265],["yc","澄鴻央廚","常溫乾料類","小菜調味粉","1200g/包","包",170],["tc","澄鴻統倉","冷藏(凍)食品類","雙色乳酪絲","1kg/包","包",224],["tc","澄鴻統倉","常溫乾料類","開元保久乳","1L/10罐","箱",560],["tc","澄鴻統倉","常溫乾料類","康寶濃白高湯凍","800g","罐",325],["tc","澄鴻統倉","常溫乾料類","康寶金酸湯醬","1000g/包","包",206],["tc","澄鴻統倉","常溫乾料類","康寶金沙風味粉","600g/包","包",631],["tc","澄鴻統倉","常溫乾料類","三花加糖煉乳","388g/罐","罐",46],["tc","澄鴻統倉","常溫乾料類","樂天優格風味碳酸飲","250ml*30入","罐",17],["tc","澄鴻統倉","常溫乾料類","李錦記雞粉","1000g/罐","罐",195],["hg","韓廣","冷藏(凍)食品類","霜降泡菜","10kg","箱",1060],["hg","韓廣","冷藏(凍)食品類","柚香蘿蔔","3kg","包",260],["hg","韓廣","冷藏(凍)食品類","冷凍涼拌海帶芽","3kg","包",490],["hg","韓廣","冷藏(凍)食品類","司甕院冬粉卷","1kg*6包","包",280],["hg","韓廣","冷藏(凍)食品類","中華麵","1.15kg*8包","包",102.4],["hg","韓廣","常溫乾料類","HAN AL CHEEN人蔘雞","1KG/15入","包",190],["hg","韓廣","常溫乾料類","廣川小海苔","4g*16入","袋",130],["hg","韓廣","常溫乾料類","正光粗辣粉","3kg/包","包",680],["hg","韓廣","常溫乾料類","新松拌飯醬","2kg/袋","袋",210],["hg","韓廣","常溫乾料類","大象炸粉","1kg/包","包",85],["hg","韓廣","常溫乾料類","水梨汽水","355ml*24入","罐",29.17],["hg","韓廣","常溫乾料類","西瓜汽水","350ml*24入","罐",28.33],["hg","韓廣","常溫乾料類","樂天乳酸蘇打風味飲","250ml*30入","罐",18],["hg","韓廣","常溫乾料類","青葡萄汽水","350ml*24入","罐",26.25],["hg","韓廣","常溫乾料類","奇異果汽水","350ml*24入","罐",26.25],["hg","韓廣","常溫乾料類","柑橘風味汽水","350ml*24入","罐",26.25],["hg","韓廣","常溫乾料類","哈密瓜汽水","350ml*24入","罐",28.33],["hg","韓廣","常溫乾料類","玉米鬚茶","500ml*24入","罐",35],["hg","韓廣","常溫乾料類","檸檬氣泡飲","350ml*24入","罐",26.25],["hj","韓濟","常溫乾料類","韓國黑胡椒粉100%","100g","罐",108],["hj","韓濟","常溫乾料類","韓國香油 (不倒翁)","1.8L","罐",720],["hj","韓濟","常溫乾料類","韓味香油","3L","罐",890],["hj","韓濟","常溫乾料類","韓味芝麻粒","1000g","包",260],["hj","韓濟","常溫乾料類","韓味炸雞粉","1000g","包",106],["hj","韓濟","常溫乾料類","清淨園酥炸粉","1000g","包",75.75],["hj","韓濟","常溫乾料類","清淨園煎餅粉","1000g","包",76.5],["hj","韓濟","常溫乾料類","清境園胡椒粉","200g","包",132],["hj","韓濟","常溫乾料類","樂天韓式火腿","340g","罐",75],["hj","韓濟","常溫乾料類","不倒翁炸雞醬","2kg/包","包",214],["hj","韓濟","常溫乾料類","不倒翁乾麵","110g*5入","包",11],["hj","韓濟","冷藏(凍)食品類","空心年糕條","1.8kg","包",210],["hj","韓濟","冷藏(凍)食品類","年糕片","1.8kg","包",199],["hj","韓濟","冷藏(凍)食品類","司甕院紫菜冬粉捲","1kg/包","包",280],["hj","韓濟","冷藏(凍)食品類","生蝦醬/頂級","1kg/罐","罐",355],["hj","韓濟","冷藏(凍)食品類","韓味魚板","1kg/包","包",120],["hj","韓濟","冷藏(凍)食品類","釜山甜不辣魚板","1kg/包","包",140],["hj","韓濟","冷藏(凍)食品類","飯卷用牛蒡絲","1kg/包","包",225],["hj","韓濟","常溫乾料類","CASS罐裝","300ml*24入","罐",29.1],["hj","韓濟","常溫乾料類","Cass瓶裝","640ml*12入","罐",60.4],["hj","韓濟","常溫乾料類","Terra瓶裝","500ml*12入","罐",65.6],["hj","韓濟","常溫乾料類","七星汽水","250ml*30入","罐",19.6],["hj","韓濟","常溫乾料類","男茶","340ml*20入","罐",35.6],["hj","韓濟","常溫乾料類","海太葡萄汁","238ml*12罐*6盒","罐",21.6],["hj","韓濟","常溫乾料類","海太水梨汁","238ml*12罐*6盒","罐",21.6],["hj","韓濟","常溫乾料類","海太水蜜桃汁","340ml*24入","罐",31.25],["hj","韓濟","常溫乾料類","pororo牛奶口味","235ml*24入","罐",27.5],["hj","韓濟","常溫乾料類","真露燒酒","360ml*20瓶","罐",75],["hj","韓濟","常溫乾料類","真露青葡萄燒酒","360ml*20瓶","罐",105],["hj","韓濟","常溫乾料類","真露葡萄柚燒酒","360ml*20瓶","罐",115.5],["hj","韓濟","常溫乾料類","初飲養樂多燒酒","360ml*20瓶","罐",115.5],["hj","韓濟","常溫乾料類","初飲水蜜桃燒酒","360ml*20瓶","罐",115.5],["msj","美食家","常溫乾料類","台梗9號米","1200k/包","包",720],["msj","美食家","常溫乾料類","美食家大豆沙拉油","18L/桶","桶",1130],["msj","美食家","常溫乾料類","美食家大豆沙拉油","3L/罐","罐",200],["msj","美食家","常溫乾料類","台糖精緻細砂","1kg/包","包",38],["msj","美食家","常溫乾料類","台鹽高級碘鹽","1kg/包","包",18],["msj","美食家","常溫乾料類","飛燕煉乳","360g/罐","罐",60],["msj","美食家","常溫乾料類","康寶鮮味炒手","500g/包","包",155],["msj","美食家","常溫乾料類","日正寬粉","3kg/包","包",350],["msj","美食家","常溫乾料類","韓味不二海苔酥","300g/包","包",380],["msj","美食家","常溫乾料類","可口可樂","330ml*24罐","罐",15],["msj","美食家","常溫乾料類","大成洗選盒蛋","10入/盒","盒",65],["msj","美食家","常溫乾料類","防潮糖粉","1kg/包","包",220],["msj","美食家","常溫乾料類","龜甲萬昆布高湯","1L","罐",250],["msj","美食家","常溫乾料類","十全味醂","1.8L","桶",135],["msj","美食家","常溫乾料類","燦和香油","3L","罐",270],["msj","美食家","冷藏(凍)食品類","日式醬香糖心蛋","10粒/包","包",145],["msj","美食家","冷藏(凍)食品類","勤億新鮮屋全蛋液","970g/罐","罐",155],["msj","美食家","冷藏(凍)食品類","益大圓嫩袋豆腐","320g*36入","箱",600],["msj","美食家","冷藏(凍)食品類","大漢非基改豆漿(無糖)","3kg*5包","包",98],["msj","美食家","冷藏(凍)食品類","元氣切達紅起士片","90片/1kg","包",320],["msj","美食家","冷藏(凍)食品類","冷凍菠菜","1kg/包","包",70],["msj","美食家","冷藏(凍)食品類","祥旺特級蛋絲","3mm*500g","包",120],["msj","美食家","冷藏(凍)食品類","元氣熟花蛤肉","1kg/包","包",185],["msj","美食家","冷藏(凍)食品類","3/8直薯條","2.27kg","包",220],["msj","美食家","冷藏(凍)食品類","熟白蝦(50/60黑)","700g/盒","盒",355],["msj","美食家","冷藏(凍)食品類","魷師傅魷魚圈(包冰30%)","1kg/包","包",360],["msj","美食家","冷藏(凍)食品類","福氣裹粉炸牡蠣","20粒/500g","盒",240],["msj","美食家","冷藏(凍)食品類","元氣德國香腸","1kg/包","包",280],["msj","美食家","冷藏(凍)食品類","野菜園牛蒡絲","3kg/6入","包",390],["msj","美食家","冷藏(凍)食品類","韓華四角魚板串","640g/20入","包",170],["sy","台灣食研","冷藏(凍)食品類","起司可樂餅","80入","箱",2016],["jy","季瑤","冷藏(凍)食品類","香草V2","1kg/包*20包","包",240],["jy","季瑤","冷藏(凍)食品類","脆皮餅乾杯","250支/箱","箱",413],["yr","野人肉品","冷藏(凍)食品類","舒肥豬","200g/15kg","kg",365],["yr","野人肉品","冷藏(凍)食品類","舒肥雞","180g*100包","包",50],["yr","野人肉品","冷藏(凍)食品類","韓式生醃雞腿丁","1200g/包","包",300],["hx","湧盛海鮮","冷藏(凍)食品類","去臟魷魚","250g*50支","支",77],["hx","湧盛海鮮","冷藏(凍)食品類","蛤蜊","","kg",170],["hx","有盛海鮮","冷藏(凍)食品類","去臟魷魚","250g*50支","支",77],["hx","有盛海鮮","冷藏(凍)食品類","蛤蜊","","kg",170],["hx","睿寶","冷藏(凍)食品類","去臟魷魚","250g*50支","支",77],["hx","睿寶","冷藏(凍)食品類","蛤蜊","","kg",170],["lx","睿寶","冷藏(凍)食品類","龍行牛腱肉","1kg/包","kg",547],["cp","岑品肉品","冷藏(凍)食品類","美國牛五花","1kg/包","kg",325],["cp","岑品肉品","冷藏(凍)食品類","台灣豬梅花","1kg/包","kg",270],["lx","岑品肉品","冷藏(凍)食品類","龍行牛腱肉","1kg/包","kg",547],["lx","大夢想家","冷藏(凍)食品類","滷牛腱","1kg/包","kg",547],["cs1","愛廚鮮","冷藏(凍)食品類","蔥花","1kg","kg",145],["cs1","愛廚鮮","冷藏(凍)食品類","蒜碎","1kg","kg",150],["cs1","愛廚鮮","冷藏(凍)食品類","韭菜","1kg","kg",150],["cs1","愛廚鮮","冷藏(凍)食品類","紅蘿蔔絲","1kg","kg",63],["cs1","愛廚鮮","冷藏(凍)食品類","去皮洋蔥","1kg","kg",70],["cs1","愛廚鮮","冷藏(凍)食品類","黃豆芽菜","1kg","kg",40],["cs1","愛廚鮮","冷藏(凍)食品類","龍鬚菜","1kg","kg",155],["cs1","愛廚鮮","冷藏(凍)食品類","金針菇","1包","包",13],["cs1","愛廚鮮","冷藏(凍)食品類","秀珍菇","1kg","kg",167],["cs1","愛廚鮮","常溫乾料類","花生粉（無糖）","1kg","kg",185],["cs1","愛廚鮮","冷藏(凍)食品類","小黃瓜","1kg","kg",90],["cs1","愛廚鮮","常溫乾料類","紅棗乾","1包","包",160],["cs1","愛廚鮮","常溫乾料類","枸杞","1包","包",380],["cs1","愛廚鮮","冷藏(凍)食品類","蛤蠣","1kg","kg",135],["cs1","愛廚鮮","冷藏(凍)食品類","高麗菜","1kg","kg",60],["cs1","愛廚鮮","冷藏(凍)食品類","紅辣椒","1kg","kg",150],["cs1","愛廚鮮","冷藏(凍)食品類","綠辣椒","1kg","kg",220],["cs1","愛廚鮮","冷藏(凍)食品類","廣A","1kg","kg",110],["cs1","愛廚鮮","冷藏(凍)食品類","板豆腐1.8KG","盒","盒",95],["cs1","愛廚鮮","冷藏(凍)食品類","鴻禧菇","kg","kg",210],["cs1","和勤","冷藏(凍)食品類","蔥花","kg","kg",130],["cs1","和勤","冷藏(凍)食品類","蒜碎","kg","kg",150],["cs1","和勤","冷藏(凍)食品類","韭菜","kg","kg",70],["cs1","和勤","冷藏(凍)食品類","紅蘿蔔絲","kg","kg",48],["cs1","和勤","冷藏(凍)食品類","去皮洋蔥","kg","kg",55],["cs1","和勤","冷藏(凍)食品類","黃豆芽菜","kg","kg",42],["cs1","和勤","冷藏(凍)食品類","龍鬚菜","kg","kg",135],["cs1","和勤","冷藏(凍)食品類","金針菇","包","包",16],["cs1","和勤","冷藏(凍)食品類","秀珍菇","kg","kg",155],["cs1","和勤","常溫乾料類","花生粉（無糖）","kg","kg",280],["cs1","和勤","冷藏(凍)食品類","小黃瓜","kg","kg",110],["cs1","和勤","常溫乾料類","紅棗乾","包","包",110],["cs1","和勤","常溫乾料類","枸杞","包","包",250],["cs1","和勤","冷藏(凍)食品類","蛤蠣","kg","kg",140],["cs1","和勤","冷藏(凍)食品類","高麗菜","kg","kg",60],["cs1","和勤","冷藏(凍)食品類","鴻禧菇","kg","kg",210],["cs1","凱鈺菜商","冷藏(凍)食品類","蔥花","1kg","kg",75],["cs1","凱鈺菜商","冷藏(凍)食品類","蒜碎","1kg","kg",80],["cs1","凱鈺菜商","冷藏(凍)食品類","韭菜","1kg","kg",100],["cs1","凱鈺菜商","冷藏(凍)食品類","紅蘿蔔絲","1kg","kg",50],["cs1","凱鈺菜商","冷藏(凍)食品類","去皮洋蔥","1kg","kg",50],["cs1","凱鈺菜商","冷藏(凍)食品類","黃豆芽菜","1kg","kg",33],["cs1","凱鈺菜商","冷藏(凍)食品類","龍鬚菜","1kg","kg",120],["cs1","凱鈺菜商","冷藏(凍)食品類","金針菇","1包","包",10],["cs1","凱鈺菜商","冷藏(凍)食品類","秀珍菇","1kg","kg",125],["cs1","凱鈺菜商","常溫乾料類","花生粉（無糖）","1kg","kg",185],["cs1","凱鈺菜商","冷藏(凍)食品類","小黃瓜","1kg","kg",80],["cs1","凱鈺菜商","常溫乾料類","紅棗乾","1包","包",80],["cs1","凱鈺菜商","常溫乾料類","枸杞","1包","包",300],["cs1","凱鈺菜商","冷藏(凍)食品類","蛤蠣","1kg","kg",180],["cs1","凱鈺菜商","冷藏(凍)食品類","高麗菜","1kg","kg",25],["cs1","凱鈺菜商","冷藏(凍)食品類","鴻禧菇","1kg","kg",120],["cs1","農夫","冷藏(凍)食品類","蔥花","kg","kg",104],["cs1","農夫","冷藏(凍)食品類","蒜碎","kg","kg",138],["cs1","農夫","冷藏(凍)食品類","韭菜","kg","kg",69],["cs1","農夫","冷藏(凍)食品類","紅蘿蔔絲","kg","kg",57],["cs1","農夫","冷藏(凍)食品類","洋蔥","kg","kg",44],["cs1","農夫","冷藏(凍)食品類","黃豆芽菜","kg","kg",39],["cs1","農夫","冷藏(凍)食品類","龍鬚菜","kg","kg",90],["cs1","農夫","冷藏(凍)食品類","金針菇","包","包",15],["cs1","農夫","冷藏(凍)食品類","秀珍菇","kg","kg",158],["cs1","農夫","常溫乾料類","花生粉（無糖）","kg","kg",190],["cs1","農夫","常溫乾料類","紅棗乾","kg","kg",92],["cs1","農夫","常溫乾料類","枸杞","kg","kg",65],["cs1","農夫","冷藏(凍)食品類","蛤蠣","kg","kg",120],["cs1","農夫","冷藏(凍)食品類","高麗菜","kg","kg",40],["cs1","農夫","冷藏(凍)食品類","鴻禧菇","kg","kg",184],["cs1","青田","冷藏(凍)食品類","蔥花","kg","kg",120],["cs1","青田","冷藏(凍)食品類","蒜碎","kg","kg",140],["cs1","青田","冷藏(凍)食品類","韭菜","kg","kg",83],["cs1","青田","冷藏(凍)食品類","紅蘿蔔絲","kg","kg",71],["cs1","青田","冷藏(凍)食品類","洋蔥","kg","kg",45],["cs1","青田","冷藏(凍)食品類","黃豆芽菜","kg","kg",36],["cs1","青田","冷藏(凍)食品類","龍鬚菜","kg","kg",150],["cs1","青田","冷藏(凍)食品類","金針菇","包","包",14],["cs1","青田","冷藏(凍)食品類","秀珍菇","kg","kg",158],["cs1","青田","常溫乾料類","花生粉（無糖）","kg","kg",266],["cs1","青田","常溫乾料類","紅棗乾","kg","kg",250],["cs1","青田","常溫乾料類","枸杞","kg","kg",450],["cs1","青田","冷藏(凍)食品類","蛤蠣","kg","kg",160],["cs1","青田","冷藏(凍)食品類","高麗菜","kg","kg",65],["cs1","青田","冷藏(凍)食品類","鴻禧菇","kg","kg",185]];
+    return raw.map(function (r, i) { return { id: "i" + ("000" + (i + 1)).slice(-3), k: r[0], v: r[1], c: r[2], n: r[3], s: r[4], u: r[5], p: r[6], off: 0 }; });
+  })();
+  var CFG = { items: DEFAULT_ITEMS, locked: [] };
+  var CFGK = "jcx_cfg_v1";
+  try { var _c = JSON.parse(localStorage.getItem(CFGK) || "null"); if (_c && _c.items && _c.items.length) { CFG.items = _c.items; CFG.locked = _c.locked || []; } } catch (e) {}
+  var vName = function (k) { for (var i = 0; i < VENDORS.length; i++) if (VENDORS[i][0] === k) return VENDORS[i][1]; return k; };
+  var vKeyByName = function (n) { n = String(n == null ? "" : n).trim(); if (n === "龍行") n = "滷牛腱"; for (var i = 0; i < VENDORS.length; i++) if (VENDORS[i][1] === n) return VENDORS[i][0]; return null; };
+  var tstr = function (x) { return x == null ? "" : String(x).trim(); };
+  function activeItems() { return CFG.items.filter(function (x) { return !x.off; }); }
+  function itemKeySet() { var s = {}; activeItems().forEach(function (x) { s[x.k] = 1; }); return s; }
+  function itemMode() { return isInv() && st.month >= NEW_INV_FROM; }
+  function itemTxt(x) { return [x.v, x.c, x.s, x.u].filter(Boolean).join(" · ") + " · $" + x.p; }
+  var QTY = {};
+
+  function buildItemList() {
+    var keep = {};
+    Object.keys(QTY).forEach(function (id) { if (QTY[id].value !== "") keep[id] = QTY[id].value; });
+    var groups = {}, h = "";
+    activeItems().forEach(function (x) { (groups[x.k] = groups[x.k] || []).push(x); });
+    VENDORS.forEach(function (v) {
+      var g = groups[v[0]]; if (!g) return;
+      h += '<details data-k="' + v[0] + '"><summary><span class="dn">' + esc(v[1]) + '</span><span class="dc" id="dc_' + v[0] + '"></span><b class="ds" id="ds_' + v[0] + '">0</b></summary>';
+      g.forEach(function (x) {
+        h += '<div class="irow" data-q="' + esc([x.v, x.c, x.n, x.s].join(" ").toLowerCase()) + '"><div class="in"><div class="nm">' + esc(x.n) + '</div><div class="mt">' + esc(itemTxt(x)) + '</div></div>' +
+          '<input class="qty" type="number" inputmode="decimal" min="0" step="any" placeholder="0" data-id="' + x.id + '" aria-label="' + esc(x.n) + ' 盤點數量"><div class="am" id="ia_' + x.id + '"></div></div>';
+      });
+      h += "</details>";
+    });
+    $("itemList").innerHTML = h || '<div class="empty-msg">目前沒有啟用的原料品項。</div>';
+    QTY = {};
+    Array.prototype.forEach.call($("itemList").querySelectorAll("input.qty"), function (i) { QTY[i.dataset.id] = i; if (keep[i.dataset.id] !== undefined) i.value = keep[i.dataset.id]; });
+    filterItems();
+  }
+  function filterItems() {
+    var q = $("itemSearch").value.trim().toLowerCase();
+    Array.prototype.forEach.call($("itemList").querySelectorAll("details"), function (d) {
+      var any = false;
+      Array.prototype.forEach.call(d.querySelectorAll(".irow"), function (r) { var ok = !q || r.dataset.q.indexOf(q) >= 0; r.hidden = !ok; if (ok) any = true; });
+      d.hidden = !any; if (q) d.open = true;
+    });
+  }
+  function recalcItems(writeV) {
+    var sums = {}, cnts = {};
+    activeItems().forEach(function (x) {
+      var el = QTY[x.id]; if (!el) return;
+      var q = num(el.value), a = q * x.p, am = $("ia_" + x.id);
+      if (am) am.textContent = q > 0 ? fmt(a) : "";
+      if (q > 0) { sums[x.k] = (sums[x.k] || 0) + a; cnts[x.k] = (cnts[x.k] || 0) + 1; }
+    });
+    Object.keys(itemKeySet()).forEach(function (k) {
+      var d = $("ds_" + k), c = $("dc_" + k);
+      if (d) d.textContent = fmt(sums[k] || 0);
+      if (c) c.textContent = cnts[k] ? "已填 " + cnts[k] + " 項" : "";
+      if (writeV) { var vi = $("v_" + k); if (vi) vi.value = sums[k] > 0 ? Math.round(sums[k]) : ""; }
+    });
+  }
+  function collectCounts() { var o = {}; activeItems().forEach(function (x) { var q = num(QTY[x.id] && QTY[x.id].value); if (q > 0) o[x.id] = q; }); return o; }
+  function itemModeUi() {
+    var im = itemMode(), ks = itemKeySet();
+    $("itemBlock").hidden = !im;
+    vInputs().forEach(function (inp) { inp.readOnly = im && !!ks[inp.dataset.k]; inp.classList.toggle("calc", inp.readOnly); });
+    if (isInv()) $("buyTitle").textContent = im ? "各類別月底庫存金額（依品項數量自動加總）" : "各廠商月底庫存金額";
+  }
+  function itemFill(e) {
+    if (!itemMode()) return;
+    var c = (e && e.counts) || {};
+    Object.keys(QTY).forEach(function (id) { QTY[id].value = c[id] ? c[id] : ""; });
+    recalcItems(false);
+  }
+  $("itemList").addEventListener("input", function (ev) { if (ev.target.classList.contains("qty")) { recalcItems(true); markDirty(); } });
+  $("itemSearch").addEventListener("input", filterItems);
+
+  /* lock: closed months are read-only for stores; the admin account is never locked out */
+  function applyLock() {
+    var lk = (CFG.locked || []).indexOf(st.month) >= 0 && st.role !== "admin";
+    st.canWrite = !lk;
+    $("lockBanner").hidden = !lk;
+    $("lockBanner").textContent = "此月份（" + monthLabel(st.month) + "）已由總部關閉修改，目前只能查看，無法儲存。";
+    $("saveBtn").disabled = lk;
+    ["revenue", "opening", "salIn", "salOut"].forEach(function (id) { $(id).disabled = lk; });
+    vInputs().forEach(function (i) { i.disabled = lk; });
+    oRows().forEach(function (r) { r.n.disabled = lk; r.a.disabled = lk; });
+    Object.keys(QTY).forEach(function (id) { QTY[id].disabled = lk; });
+  }
+  function syncMonthLabels() {
+    Array.prototype.forEach.call(monthSel.options, function (o) {
+      if (!o.dataset.base) o.dataset.base = o.textContent;
+      o.textContent = o.dataset.base + ((CFG.locked || []).indexOf(o.value) >= 0 ? " 🔒" : "");
+    });
+  }
+
+  /* ---------- Excel (SheetJS, loaded on demand) ---------- */
+  function needXlsx() {
+    return new Promise(function (res, rej) {
+      if (window.XLSX) return res();
+      var s = document.createElement("script");
+      s.src = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
+      s.onload = function () { res(); }; s.onerror = function () { rej(new Error("xlsx")); };
+      document.head.appendChild(s);
+    });
+  }
+  function excelFail() { banner("Excel 功能載入失敗，請確認網路連線後再試一次。"); }
+  function sheetOf(items, counts, storeNo, withCat) {
+    var head = ["門市代碼"].concat(withCat ? ["類別"] : [], ["廠商", "分類", "品名", "規格", "單位", "單價", "盤點數量", "盤點金額"]);
+    var aoa = [head];
+    items.forEach(function (x) {
+      var q = counts ? counts[x.id] : null;
+      aoa.push([storeNo || null].concat(withCat ? [vName(x.k)] : [], [x.v, x.c, x.n, x.s || null, x.u, x.p, q > 0 ? q : null, null]));
+    });
+    var ws = XLSX.utils.aoa_to_sheet(aoa);
+    var pc = head.indexOf("單價"), qc = head.indexOf("盤點數量"), ac = head.indexOf("盤點金額");
+    var L = function (c) { return String.fromCharCode(65 + c); }, tot = 0;
+    items.forEach(function (x, i) {
+      var r = i + 2, q = counts ? num(counts[x.id]) : 0, a = q * x.p; tot += a;
+      ws[L(ac) + r] = { t: "n", f: L(pc) + r + "*" + L(qc) + r, v: a };
+    });
+    var tr = items.length + 2;
+    ws[L(qc) + tr] = { t: "s", v: "總計" };
+    ws[L(ac) + tr] = { t: "n", f: "SUM(" + L(ac) + "2:" + L(ac) + (items.length + 1) + ")", v: tot };
+    ws["!ref"] = "A1:" + L(head.length - 1) + tr;
+    ws["!cols"] = head.map(function (h) { return { wch: h === "品名" ? 26 : (h === "規格" || h === "廠商" ? 14 : (h === "分類" ? 16 : 10)) }; });
+    return ws;
+  }
+  function saveBook(ws, name) {
+    var wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "總表"); XLSX.writeFile(wb, name);
+  }
+  $("xlsDownBtn").addEventListener("click", function () {
+    needXlsx().then(function () {
+      var name = STORES[st.storeNo - 1] + st.month.replace("-", "") + "金春喜盤點.xlsx", cn = collectCounts();
+      var list = activeItems().filter(function (x) { return cn[x.id] > 0; });
+      if (!list.length) { toast("尚未填寫任何數量，沒有可下載的品項"); return; }
+      saveBook(sheetOf(list, cn, st.storeNo, false), name);
+      toast("已下載 " + name);
+    }).catch(excelFail);
+  });
+  /* ---------- 管理帳號：月份開放、品項管理 ---------- */
+  var AD = null, adDirty = false;
+  function adMark() { adDirty = true; $("adState").textContent = "尚未儲存"; $("adState").className = "state dirty"; }
+  function adInit() { AD = { items: JSON.parse(JSON.stringify(CFG.items)), locked: (CFG.locked || []).slice() }; adDirty = false; $("adState").textContent = ""; adMonths(); adCats(); adList(); }
+  function adMonths() {
+    var h = "";
+    for (var y = 2026; y <= 2027; y++) for (var m = 1; m <= 12; m++) {
+      var mo = y + "-" + pad(m), lk = AD.locked.indexOf(mo) >= 0;
+      h += '<button type="button" class="mbtn' + (lk ? " lock" : "") + '" data-m="' + mo + '" aria-pressed="' + lk + '"><b>' + y + "/" + pad(m) + "</b><span>" + (lk ? "已關閉" : "開放") + "</span></button>";
+    }
+    $("adMonths").innerHTML = h;
+  }
+  $("adMonths").addEventListener("click", function (ev) {
+    var b = ev.target.closest("button"); if (!b) return;
+    var i = AD.locked.indexOf(b.dataset.m); if (i >= 0) AD.locked.splice(i, 1); else AD.locked.push(b.dataset.m);
+    adMark(); adMonths();
+  });
+  function adCats() {
+    var cur = $("adCat").value;
+    $("adCat").innerHTML = '<option value="">全部類別</option>' + VENDORS.map(function (v) { return '<option value="' + v[0] + '">' + esc(v[1]) + "</option>"; }).join("");
+    $("adCat").value = cur;
+  }
+  function adList() {
+    var cat = $("adCat").value, q = $("adSearch").value.trim().toLowerCase(), n = 0;
+    var kopt = VENDORS.map(function (v) { return '<option value="' + v[0] + '">' + esc(v[1]) + "</option>"; }).join("");
+    var h = '<div class="adrow adhead"><span>類別</span><span>廠商</span><span>分類</span><span>品名</span><span>規格</span><span>單位</span><span>單價</span><span>停用</span></div>';
+    AD.items.forEach(function (x, i) {
+      if (cat && x.k !== cat) return;
+      if (q && [x.v, x.c, x.n, x.s].join(" ").toLowerCase().indexOf(q) < 0) return;
+      n++;
+      var f = function (field, val, type) { return '<input type="' + (type || "text") + '" data-i="' + i + '" data-f="' + field + '" value="' + esc(val == null ? "" : val) + '"' + (type === "number" ? ' inputmode="decimal" step="any" min="0"' : "") + ">"; };
+      h += '<div class="adrow' + (x.off ? " off" : "") + '"><select data-i="' + i + '" data-f="k">' + kopt.replace('value="' + x.k + '"', 'value="' + x.k + '" selected') + "</select>" +
+        f("v", x.v) + f("c", x.c) + f("n", x.n) + f("s", x.s) + f("u", x.u) + f("p", x.p, "number") +
+        '<label class="offl"><input type="checkbox" data-i="' + i + '" data-f="off"' + (x.off ? " checked" : "") + "> 停用</label></div>";
+    });
+    $("adListBox").innerHTML = h;
+    $("adCount").textContent = "顯示 " + n + " / " + AD.items.length + " 項（停用的品項門市看不到，但歷史資料保留）";
+  }
+  $("adCat").addEventListener("change", adList);
+  $("adSearch").addEventListener("input", adList);
+  function adField(ev) {
+    var t = ev.target, i = t.dataset && t.dataset.i; if (i === undefined) return;
+    var f = t.dataset.f, x = AD.items[+i]; if (!x) return;
+    if (f === "p") x.p = parseFloat(t.value) > 0 ? parseFloat(t.value) : 0;
+    else if (f === "off") { x.off = t.checked ? 1 : 0; t.closest(".adrow").classList.toggle("off", !!x.off); }
+    else x[f] = t.value;
+    adMark();
+  }
+  $("adListBox").addEventListener("input", adField);
+  $("adListBox").addEventListener("change", adField);
+  $("adAdd").addEventListener("click", function () {
+    var mx = 0; AD.items.forEach(function (x) { var m = /^i(\d+)$/.exec(x.id); if (m) mx = Math.max(mx, +m[1]); });
+    var k = $("adCat").value || "yc";
+    AD.items.push({ id: "i" + ("000" + (mx + 1)).slice(-3), k: k, v: "", c: "", n: "", s: "", u: "", p: 0, off: 0 });
+    $("adCat").value = k; $("adSearch").value = ""; adMark(); adList();
+    var rows = $("adListBox").querySelectorAll('input[data-f="v"]'); if (rows.length) rows[rows.length - 1].focus();
+  });
+  $("adExp").addEventListener("click", function () {
+    needXlsx().then(function () { saveBook(sheetOf(AD.items.filter(function (x) { return !x.off; }), null, null, true), "金春喜原料品項.xlsx"); }).catch(excelFail);
+  });
+  $("adImpBtn").addEventListener("click", function () { $("adImpFile").value = ""; $("adImpFile").click(); });
+  $("adImpFile").addEventListener("change", function () {
+    var f = this.files && this.files[0]; if (!f) return;
+    needXlsx().then(function () { return f.arrayBuffer(); }).then(function (buf) {
+      var wb = XLSX.read(buf, { type: "array" }), rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: null });
+      var hi = -1; rows.some(function (r, i) { if (r && r.indexOf("品名") >= 0 && r.indexOf("類別") >= 0 && r.indexOf("單價") >= 0) { hi = i; return true; } });
+      if (hi < 0) { banner("匯入需要含「類別、廠商、分類、品名、規格、單位、單價」欄位（可先按「匯出品項 Excel」取得格式）。"); return; }
+      var h = rows[hi], ci = function (n) { return h.indexOf(n); };
+      var idx = {}; AD.items.forEach(function (x) { var k = [x.k, x.v, x.c, x.n, x.s].map(tstr).join("|"); (idx[k] = idx[k] || []).push(x); });
+      var seen = new Set(), added = 0, upd = 0, bad = 0, mx = 0;
+      AD.items.forEach(function (x) { var m = /^i(\d+)$/.exec(x.id); if (m) mx = Math.max(mx, +m[1]); });
+      var todo = [];
+      rows.slice(hi + 1).forEach(function (r) {
+        if (!r || !tstr(r[ci("品名")])) return;
+        var k = vKeyByName(r[ci("類別")]); if (!k) { bad++; return; }
+        todo.push({ k: k, v: tstr(r[ci("廠商")]), c: tstr(r[ci("分類")]), n: tstr(r[ci("品名")]), s: tstr(r[ci("規格")]), u: tstr(r[ci("單位")]), p: parseFloat(r[ci("單價")]) > 0 ? parseFloat(r[ci("單價")]) : 0 });
+      });
+      var willOff = AD.items.filter(function (x) { return !x.off; }).length;
+      var msg = "將以此檔更新品項：檔案內 " + todo.length + " 項；同名品項更新單價/單位，新的會新增，檔案裡沒有的現有品項會改為停用。確定匯入？" + (bad ? "（有 " + bad + " 列類別無法辨識，會略過）" : "");
+      if (!confirm(msg)) return;
+      todo.forEach(function (t) {
+        var key = [t.k, t.v, t.c, t.n, t.s].join("|"), list = idx[key], x = list && list.shift();
+        if (x) { x.u = t.u; x.p = t.p; x.off = 0; upd++; }
+        else { mx++; x = { id: "i" + ("000" + mx).slice(-3), k: t.k, v: t.v, c: t.c, n: t.n, s: t.s, u: t.u, p: t.p, off: 0 }; AD.items.push(x); added++; }
+        seen.add(x.id);
+      });
+      var off = 0; AD.items.forEach(function (x) { if (!seen.has(x.id) && !x.off) { x.off = 1; off++; } });
+      adMark(); adList();
+      toast("匯入完成：更新 " + upd + "、新增 " + added + "、停用 " + off + "。請按「儲存管理設定」才會生效。");
+    }).catch(function (e) { if (e && e.message === "xlsx") excelFail(); else banner("讀取 Excel 失敗，請確認檔案格式。"); });
+  });
+  $("adSave").addEventListener("click", function () {
+    var badRow = null;
+    AD.items.forEach(function (x, i) { if (!x.off && (!tstr(x.n) || !tstr(x.k)) && badRow === null) badRow = i + 1; });
+    if (badRow !== null) { banner("第 " + badRow + " 筆品項沒有品名，請補上或勾選停用。"); return; }
+    banner("");
+    var cfg = { items: AD.items.map(function (x) { return { id: x.id, k: x.k, v: tstr(x.v), c: tstr(x.c), n: tstr(x.n), s: tstr(x.s), u: tstr(x.u), p: +x.p || 0, off: x.off ? 1 : 0 }; }), locked: AD.locked.slice().sort(), updatedAt: new Date().toISOString() };
+    var btn = $("adSave"); btn.disabled = true; $("adState").textContent = "儲存中…"; $("adState").className = "state";
+    Cloud.saveConfig(cfg).then(function () {
+      adDirty = false; applyConfig(cfg, true); $("adState").textContent = "已儲存"; $("adState").className = "state saved"; toast("管理設定已儲存");
+    }).catch(function (e) {
+      $("adState").textContent = "儲存失敗"; $("adState").className = "state dirty";
+      banner(e && e.message === "forbidden" ? "目前登入的不是管理帳號，無法儲存。" : (e && e.message === "bad" ? "後端尚未更新為新版 Code.gs，無法儲存管理設定。" : "儲存失敗，請確認網路連線後再試。"));
+    }).then(function () { btn.disabled = false; });
+  });
+
+  function applyConfig(c, force) {
+    if (!c || !c.items || !c.items.length) return;
+    if (adDirty && !force) return;
+    var changed = JSON.stringify(c.items) !== JSON.stringify(CFG.items);
+    CFG.items = c.items; CFG.locked = c.locked || [];
+    try { localStorage.setItem(CFGK, JSON.stringify(CFG)); } catch (e) {}
+    if (changed) { buildItemList(); itemModeUi(); recalcItems(false); }
+    syncMonthLabels(); applyLock();
+    if (st.role === "admin" && (force || !adDirty)) { if (changed || force || !AD) adInit(); else { AD.locked = CFG.locked.slice(); adMonths(); } }
+  }
+  function setRole(r) {
+    if (r === st.role) return;
+    st.role = r; $("tabAdmin").hidden = r !== "admin";
+    if (r === "admin") adInit();
+    route(); applyLock();
+  }
+
+  buildItemList(); syncMonthLabels();
+
   /* ---------- cloud: Google Apps Script + Google Sheet ---------- */
   var API_URL = "https://script.google.com/macros/s/AKfycbz6x12kxSi1iSiBkUc39qWR8BUXmNevWh_BsCl1sPA62dTRjazK1hWEeVFDHe3VSk8nCw/exec";
   var LS = { pin: "jcx_pin", cache: "jcx_cache_v1" };
@@ -956,7 +1275,12 @@ td.okc { color: var(--ok); text-align: left; font-family: var(--f-body); }
     pin: function () { return lsGet(LS.pin) || ""; },
     list: function (months) {
       var url = API_URL + "?action=list&months=" + encodeURIComponent(months.join(",")) + "&pin=" + encodeURIComponent(Cloud.pin());
-      return fetch(url).then(function (r) { return r.json(); }).then(function (j) { if (!j.ok) throw new Error(j.error || "fail"); return j.entries || []; });
+      return fetch(url).then(function (r) { return r.json(); }).then(function (j) { if (!j.ok) throw new Error(j.error || "fail"); setRole(j.role === "admin" ? "admin" : "store"); if (j.config) applyConfig(j.config); return j.entries || []; });
+    },
+    saveConfig: function (cfg) {
+      if (!API_URL) return Promise.reject(new Error("bad"));
+      return fetch(API_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "saveConfig", pin: Cloud.pin(), config: cfg }) })
+        .then(function (r) { return r.json(); }).then(function (j) { if (!j.ok) throw new Error(j.error || "fail"); });
     },
     save: function (entry) {
       if (!API_URL) { cacheMerge([entry]); return Promise.resolve(); }
@@ -997,7 +1321,7 @@ td.okc { color: var(--ok); text-align: left; font-family: var(--f-body); }
       if (my !== seq) return;
       if (API_URL) cacheMerge(list);
       applyEntries(list);
-      setSync(API_URL ? "✓ 已同步" : "僅存在此裝置", API_URL ? "ok" : "warn");
+      setSync(API_URL ? (st.role === "admin" ? "✓ 已同步・管理帳號" : "✓ 已同步") : "僅存在此裝置", API_URL ? "ok" : "warn");
     }).catch(function (e) {
       if (my !== seq) return;
       if (e && e.message === "pin") { setSync("需要密碼", "warn"); askPin(Cloud.pin() ? "密碼錯誤，請重新輸入。" : ""); }
@@ -1008,11 +1332,11 @@ td.okc { color: var(--ok); text-align: left; font-family: var(--f-body); }
 
   /* ---------- routing ---------- */
   function route() {
-    var h = location.hash, v = h === "#summary" ? "summary" : (h === "#salary" ? "salary" : h === "#cost" ? "cost" : (h === "#dash" ? "dash" : "entry"));
+    var h = location.hash, v = h === "#summary" ? "summary" : (h === "#salary" ? "salary" : h === "#cost" ? "cost" : (h === "#dash" ? "dash" : (h === "#admin" && st.role === "admin" ? "admin" : "entry")));
     st.view = v;
-    $("viewEntry").hidden = v !== "entry"; $("viewSummary").hidden = v !== "summary"; $("viewSalary").hidden = v !== "salary"; $("viewCost").hidden = v !== "cost"; $("viewDash").hidden = v !== "dash";
-    $("periodSeg").hidden = v === "cost" || v === "dash";
-    [["tabEntry", "entry"], ["tabDash", "dash"], ["tabSummary", "summary"], ["tabSalary", "salary"], ["tabCost", "cost"]].forEach(function (p) { $(p[0]).setAttribute("aria-current", v === p[1] ? "page" : "false"); });
+    $("viewEntry").hidden = v !== "entry"; $("viewSummary").hidden = v !== "summary"; $("viewSalary").hidden = v !== "salary"; $("viewCost").hidden = v !== "cost"; $("viewDash").hidden = v !== "dash"; $("viewAdmin").hidden = v !== "admin";
+    $("periodSeg").hidden = v === "cost" || v === "dash" || v === "admin";
+    [["tabEntry", "entry"], ["tabDash", "dash"], ["tabSummary", "summary"], ["tabSalary", "salary"], ["tabCost", "cost"], ["tabAdmin", "admin"]].forEach(function (p) { $(p[0]).setAttribute("aria-current", v === p[1] ? "page" : "false"); });
   }
   window.addEventListener("hashchange", route);
 
