@@ -1133,7 +1133,7 @@ td.okc { color: var(--ok); text-align: left; font-family: var(--f-body); }
       var name = STORES[st.storeNo - 1] + st.month.replace("-", "") + "金春喜盤點.xlsx", cn = collectCounts();
       var list = activeItems().filter(function (x) { return cn[x.id] > 0; });
       if (!list.length) { toast("尚未填寫任何數量，沒有可下載的品項"); return; }
-      saveBook(sheetOf(list, cn, st.storeNo, false), name);
+      saveBook(sheetOf(list, cn, null, false), name);
       toast("已下載 " + name);
     }).catch(excelFail);
   });
